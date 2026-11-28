@@ -81,21 +81,18 @@ Gunakan bulan yang sama untuk dua pesanan utama dan seluruh posting pada T05. An
 
 ### Impor lewat web
 
-- [ ] Masuk sebagai Admin pada database uji manual. Buka **Impor Excel → Unduh template Excel**. Periksa bahwa berkas bisa dibuka dan lembar `pelanggan`, `produk`, dan `kas` sudah memiliki header. Biarkan lembar yang tidak diperlukan kosong.
-- [ ] Isi baris 2 pada lembar `pelanggan` dengan `kunci` bernilai `pelanggan-uji-t08` dan `nama` bernilai `Pelanggan Impor T08`. Isi kelompok data `uji-t08`, pilih berkas, lalu klik **Periksa berkas**. Ringkasan menunjukkan satu baris baru. Buka **Master data → Pelanggan** di tab lain. Pelanggan impor belum muncul.
-- [ ] Kembali ke pratinjau dan klik **Simpan 1 baris**. Pelanggan kini muncul. Impor ulang berkas dengan kelompok yang sama. Baris masuk kolom **Sudah dipetakan** dan pelanggan tetap satu. Ubah nama di Excel dengan kunci tetap sama dan pastikan perubahannya ditahan.
-- [ ] Buat workbook lain berisi satu pelanggan valid dan satu baris dari [contoh lembar kas](OPERASIONAL-DAN-PILOT.md#persiapan-impor). Kosongkan tanggal kas, lalu periksa berkas memakai kelompok `uji-t08-tahan`. Halaman menyebut `kas baris 2`, tombol simpan tidak tersedia, dan pelanggan dari berkas ini belum tercatat.
-- [ ] Pada salinan database dengan data pesanan uji, periksa workbook berisi pembayaran untuk pesanan terkonfirmasi. Biarkan jurnal pembayaran itu di luar lembar `kas`. Simpan impor, lalu cek satu jurnal masuk tercatat otomatis di Buku Kas. Bila arsip perlu membawa baris kas yang sama, isi `sumber=pembayaran` dan `kunci_sumber` dari lembar pembayaran agar jurnal tetap satu. [Format workbook dan contoh](OPERASIONAL-DAN-PILOT.md#persiapan-impor)
-- [ ] Masuk sebagai staf gudang. Menu **Impor Excel** tidak muncul dan alamat `/impor-excel` memberi **403**.
+- [x] Masuk sebagai Admin pada database uji manual. Buka **Impor Excel → Unduh template Excel**. Periksa bahwa berkas bisa dibuka dan lembar `pelanggan`, `produk`, dan `kas` sudah memiliki header. Biarkan lembar yang tidak diperlukan kosong.
+- [x] Isi baris 2 pada lembar `pelanggan` dengan `kunci` bernilai `pelanggan-uji-t08` dan `nama` bernilai `Pelanggan Impor T08`. Isi kelompok data `uji-t08`, pilih berkas, lalu klik **Periksa berkas**. Ringkasan menunjukkan satu baris baru. Buka **Master data → Pelanggan** di tab lain. Pelanggan impor belum muncul.
+- [x] Kembali ke pratinjau dan klik **Simpan 1 baris**. Pelanggan kini muncul. Impor ulang berkas dengan kelompok yang sama. Baris masuk kolom **Sudah dipetakan** dan pelanggan tetap satu. Ubah nama di Excel dengan kunci tetap sama dan pastikan perubahannya ditahan.
+- [x] Buat workbook lain berisi satu pelanggan valid dan satu baris dari [contoh lembar kas](OPERASIONAL-DAN-PILOT.md#persiapan-impor). Kosongkan tanggal kas, lalu periksa berkas memakai kelompok `uji-t08-tahan`. Halaman menyebut `kas baris 2`, tombol simpan tidak tersedia, dan pelanggan dari berkas ini belum tercatat.
+- [x] Pada salinan database dengan data pesanan uji, periksa workbook berisi pembayaran untuk pesanan terkonfirmasi. Biarkan jurnal pembayaran itu di luar lembar `kas`. Simpan impor, lalu cek satu jurnal masuk tercatat otomatis di Buku Kas. Bila arsip perlu membawa baris kas yang sama, isi `sumber=pembayaran` dan `kunci_sumber` dari lembar pembayaran agar jurnal tetap satu. [Format workbook dan contoh](OPERASIONAL-DAN-PILOT.md#persiapan-impor)
+- [x] Masuk sebagai staf gudang. Menu **Impor Excel** tidak muncul dan alamat `/impor-excel` memberi **403**.
 
 ### Pemulihan database
 
 Backup menyimpan salinan database pada saat tertentu. Pemulihan (*restore*) membuka kembali salinan itu di database lain untuk memastikan isinya bisa digunakan jika database utama rusak atau hilang.
 
-- [ ] Setelah database manual berisi transaksi, buka **Cadangan Database** sebagai Admin dan cocokkan nama database aktif. Klik **Buat backup** dan pastikan satu baris baru berisi waktu WIB serta ukuran. Klik **Unduh SQL** dan pastikan file tersimpan.
-- [ ] Pada baris backup itu, klik **Pulihkan**. Catat nama database tujuan, klik **Batal**, lalu pastikan database tujuan belum dibuat. Ulangi dan klik **Pulihkan ke database baru**. Pesan **Pemulihan berhasil** menampilkan nama skema baru. Periksa bahwa nama database aktif tetap sama.
-- [ ] Coba pulihkan lagi backup yang sama. Aplikasi memberi tahu bahwa database tujuan sudah ada. Bandingkan jumlah pesanan, jumlah jurnal, saldo kas, dan sisa lot antara database asal pada saat backup dan hasil pemulihan. [Kueri pembanding](OPERASIONAL-DAN-PILOT.md#backup-dan-restore-mysql)
-- [ ] Masuk sebagai staf gudang. Menu **Cadangan Database** tidak muncul dan alamat `/cadangan-database` memberi **403**.
+- [ ] Ikuti [langkah backup dan restore](OPERASIONAL-DAN-PILOT.md#backup-dan-restore-mysql). Misalnya, backup database uji `sim_nadeen_manual`, lalu pulihkan ke skema kosong `sim_nadeen_restore`. Cocokkan jumlah pesanan, jumlah jurnal, saldo kas, dan sisa stok antara kedua skema. Aplikasi tetap memakai database semula selama verifikasi ini.
 
 ## T09 Uji penerimaan, tampilan, dan pilot
 
