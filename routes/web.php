@@ -2,12 +2,15 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DatabaseBackupController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Middleware\EnsureCurrentAccount;
+use App\Services\DatabaseBackups;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -90,5 +93,20 @@ Route::middleware(['auth', EnsureCurrentAccount::class])->group(function (): voi
     Route::middleware('can:operate-admin')->controller(ReportController::class)->group(function (): void {
         Route::get('/dashboard', 'dashboard')->name('reports.dashboard');
         Route::get('/laporan/{report?}', 'index')->whereIn('report', ['arus-kas', 'laba-pesanan', 'laba-rugi'])->name('reports.index');
+    });
+
+    Route::middleware('can:operate-admin')->prefix('impor-excel')->name('imports.')->controller(ImportController::class)->group(function (): void {
+        Route::get('/', 'index')->block()->name('index');
+        Route::get('/template', 'template')->name('template');
+        Route::post('/pratinjau', 'preview')->block(180, 10)->name('preview');
+        Route::post('/simpan', 'apply')->block(180, 10)->name('apply');
+    });
+
+    Route::middleware('can:operate-admin')->prefix('cadangan-database')->name('backups.')->controller(DatabaseBackupController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{backup}/unduh', 'download')->where('backup', DatabaseBackups::ID_PATTERN)->name('download');
+        Route::get('/{backup}/pulihkan', 'confirm')->where('backup', DatabaseBackups::ID_PATTERN)->name('confirm');
+        Route::post('/{backup}/pulihkan', 'restore')->where('backup', DatabaseBackups::ID_PATTERN)->name('restore');
     });
 });

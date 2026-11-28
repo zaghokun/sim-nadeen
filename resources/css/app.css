@@ -65,6 +65,8 @@ button { cursor: pointer; }
 .button-primary { background: var(--accent); color: #fff; }
 .button-primary:hover { background: #1e4438; }
 .button-primary:active { background: #18352c; }
+.button-primary:disabled { background: var(--accent); opacity: 0.75; cursor: wait; }
+.notice-error li { overflow-wrap: anywhere; }
 .button-secondary { background: var(--panel); color: var(--ink); border-color: var(--control); }
 .button-secondary:hover { background: #ebe8df; }
 .button-secondary:active { background: #e3dfd3; }
@@ -194,6 +196,7 @@ button { cursor: pointer; }
 .field input[readonly] { background: #ebe8df; }
 .field textarea { resize: vertical; }
 .field [aria-invalid="true"] { border-color: var(--danger); }
+.field input[type="file"] { min-inline-size: 0; cursor: pointer; }
 .field-hint { color: var(--muted); font-size: 0.845rem; }
 .field-error { color: var(--danger); font-size: 0.9rem; font-weight: 600; }
 .checkbox-label {
@@ -246,6 +249,7 @@ button { cursor: pointer; }
 .operation-section { margin-block-start: 1.6rem; }
 .operation-section > h2 { margin-block-end: 0.7rem; }
 .operation-section > p + .table-wrap { margin-block-start: 0.7rem; }
+.import-filename { overflow-wrap: anywhere; margin-block-end: 0.65rem; }
 .operation-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.85rem; margin-block: 1rem; }
 .operation-summary div { padding: 0.75rem; border-block-start: 1px solid var(--line); }
 .operation-summary dt { color: var(--muted); font-size: 0.9rem; }

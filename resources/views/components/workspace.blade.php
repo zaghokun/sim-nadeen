@@ -19,6 +19,8 @@
                 @if (auth()->user()->isAdmin())
                     <a href="{{ route('cash.index') }}" @if (request()->routeIs('cash.*')) aria-current="page" @endif>Buku Kas</a>
                     <a href="{{ route('reports.index') }}" @if (request()->routeIs('reports.*') && !request()->routeIs('reports.dashboard')) aria-current="page" @endif>Laporan</a>
+                    <a href="{{ route('imports.index') }}" @if (request()->routeIs('imports.*')) aria-current="page" @endif>Impor Excel</a>
+                    <a href="{{ route('backups.index') }}" @if (request()->routeIs('backups.*')) aria-current="page" @endif>Cadangan Database</a>
                 @endif
                 <details @if(request()->routeIs('master.*', 'accounts.*')) open @endif>
                     <summary>Master data</summary>

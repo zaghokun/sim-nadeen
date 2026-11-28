@@ -24,11 +24,13 @@ class LegacyImport
 
     private const KEY = 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z/';
 
+    public const DATASET_RULES = ['required', 'string', 'max:60', self::KEY];
+
     public function __construct(private ImportWorkbook $workbook, private Inventory $inventory, private Orders $orders, private Finance $finance) {}
 
     public function run(string $path, string $dataset, int $actor, bool $apply): array
     {
-        Validator::make(['dataset' => $dataset], ['dataset' => ['required', 'max:60', self::KEY]])->validate();
+        Validator::make(['dataset' => $dataset], ['dataset' => self::DATASET_RULES])->validate();
         $dataset = strtolower($dataset);
         $input = $this->workbook->read($path);
         $checksum = hash_file('sha256', $path);

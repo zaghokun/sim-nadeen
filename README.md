@@ -88,7 +88,7 @@ Ubah status menjadi **Selesai** setelah syarat di rancangan terpenuhi. Isi tangg
 | Selesai | T05 Pembelian, bayar, dan buku kas | Pembelian, DP, pelunasan, posting, pembalik, dan saldo teruji | [Checklist T05](docs/UJI-MANUAL.md#t05-pembelian-pembayaran-dan-buku-kas) |
 | Selesai | T06 Produksi dan pengiriman | Progres, pemakaian bahan, pengesahan HPP aktual, dan pengiriman teruji | [Checklist T06](docs/UJI-MANUAL.md#t06-produksi-dan-pengiriman) |
 | Selesai | T07 Laporan dan dashboard | Arus kas, laba rugi, laba per pesanan, inventori, dan konsentrasi tersedia | [Checklist T07](docs/UJI-MANUAL.md#t07-laporan-dan-dasbor) |
-| Selesai dengan data uji | T08 Migrasi dan backup | Dry-run, apply, impor ulang, batch ditahan, serta backup dan restore terverifikasi | [Panduan impor dan backup](docs/OPERASIONAL-DAN-PILOT.md) |
+| Selesai dengan data uji | T08 Migrasi dan backup | Admin dapat mengimpor Excel, membuat dan mengunduh backup, serta memulihkan backup ke database baru lewat web | [Checklist T08](docs/UJI-MANUAL.md#t08-impor-excel-dan-pemulihan) |
 | Menunggu pilot usaha | T09 Uji penerimaan dan pilot | Checklist, uji teknis lokal, dan konfigurasi pilot tersedia. Data riil serta persetujuan pemilik masih diperlukan | [Checklist T09](docs/UJI-MANUAL.md#t09-uji-penerimaan-tampilan-dan-pilot) |
 
 ## Pelacak package dan alat
@@ -135,6 +135,8 @@ Ubah status menjadi **Terverifikasi** setelah versi terpasang dan fungsi terkait
 | 23 November 2026 | T04 | Konfirmasi stok serentak | Dua proses memperebutkan satu unit stok pada MySQL terisolasi. Satu pesanan terkonfirmasi, satu tetap draf, dan hanya satu mutasi keluar tercatat |
 | 23 November 2026 | T08 | Impor dan pemulihan | Dry-run, apply, impor ulang, dan penolakan batch lulus. Dump dipulihkan ke skema terpisah dengan jumlah pesanan, jurnal, saldo kas, serta sisa lot yang sama |
 | 23 November 2026 | T09 | Uji teknis HTTPS localhost | Apache 2.4.66 dan PHP FastCGI lulus uji sintaks, sertifikat lokal, `/up`, rewrite, halaman masuk, dan aset Vite. Peringatan OpenSSL pada paket Laragon didokumentasikan dalam [panduan pilot](docs/OPERASIONAL-DAN-PILOT.md#pilot-windows-melalui-apache-https) |
+| 28 November 2026 | T08 | Impor lewat web | PHPUnit lulus 18 tes dan 334 asersi. Chrome mengunduh template, memeriksa dua lembar, menyimpan, menguji impor ulang dan penolakan akses staf. Formulir serta pratinjau diperiksa pada lebar 320 sampai 1440 px |
+| 28 November 2026 | T08 | Backup dan pemulihan lewat web | PHPUnit lulus 20 tes dan 350 asersi. Chrome menguji pembuatan, unduhan, pembatalan, pemulihan, dan penolakan penimpaan. Rekonsiliasi MySQL mengonfirmasi jumlah pesanan, jurnal, saldo kas, dan sisa lot yang sama |
 
 ### Pemeriksaan Anti Slop T03–T09
 

@@ -2,14 +2,18 @@
 
 ## Persiapan impor
 
+Masuk sebagai Admin, buka **Impor Excel**, lalu pilih **Unduh template Excel**. Isi lembar yang diperlukan dan unggah satu workbook. Isi **Nama kelompok data** dengan nama yang akan dipakai kembali untuk sumber yang sama, misalnya `histori-2026`. Pilih **Periksa berkas**, tinjau ringkasan dan nomor baris yang perlu diperbaiki, lalu klik **Simpan** jika hasilnya sesuai. Pratinjau berlaku selama 30 menit pada sesi yang sama.
+
 Gunakan berkas asli sebagai rujukan dan susun salinan normalisasi di lokasi privat. Pakai format `.xlsx` dan tempel nilai hasil rumus. Isi tanggal dengan format `YYYY-MM-DD` atau tanggal asli Excel. Untuk nominal, gunakan angka tanpa pemisah ribuan dan maksimal dua angka desimal. Kuantitas bahan maksimal tiga angka desimal.
+
+Untuk otomasi oleh pengelola, alur yang sama juga tersedia di terminal.
 
 ```powershell
 php artisan nadeen:template-impor storage/app/private/histori.xlsx
 php artisan nadeen:impor storage/app/private/histori.xlsx --dataset=histori-2026 --admin=NAMA_USER_ADMIN --dry-run
 ```
 
-Isi satu `kunci` stabil per lembar untuk setiap identitas sumber. Referensi antarlembar berisi kunci tersebut. Gunakan nama dataset yang sama untuk pekerjaan yang saling menaut. Sel opsional boleh dikosongkan. Gunakan `0` untuk nilai boolean mati dan `1` untuk aktif.
+Isi satu `kunci` stabil per lembar untuk setiap identitas sumber. Pada baris yang terkait, isi kunci yang sama di kolom rujukan. Aplikasi mencocokkan referensi itu saat memproses seluruh workbook. Contohnya, jika kunci pelanggan adalah `C001`, isi `C001` pada kolom `pelanggan` di lembar `pesanan`. Sel opsional dan lembar yang tidak diperlukan boleh dikosongkan. Gunakan `0` untuk nilai boolean mati dan `1` untuk aktif.
 
 | Lembar | Cara isi |
 | --- | --- |
@@ -19,7 +23,7 @@ Isi satu `kunci` stabil per lembar untuk setiap identitas sumber. Referensi anta
 | `pesanan`, `rincian` | Gunakan status `draf` untuk pesanan yang masih menunggu HPP atau harga. Gunakan `konfirmasi` jika data siap diposting. Rincian memakai sumber `stok` atau `khusus`, dengan satu hingga 20 baris per pesanan. Sertakan induk dan rincian dalam berkas yang sama. Lot barang stok harus sudah tersedia menurut tanggal pesanan. Penyelesaian produksi, HPP aktual khusus, dan pengiriman dicatat melalui aplikasi setelah data disepakati. |
 | `pembelian` | Rujuk supplier, bahan, dan opsional pesanan terkonfirmasi. Isi tanggal, kuitansi, jumlah dan nominal yang benar-benar dibayar. Sistem membuat lot bahan dan jurnal keluar. |
 | `pembayaran` | Rujuk pesanan terkonfirmasi dan isi tanggal, nominal, serta metode. Masukkan penerimaan sesuai urutan tanggal. Sistem menghitung status pembayaran dan jurnal masuk. |
-| `kas` | Isi kode kategori, tanggal, arah `masuk` atau `keluar`, nominal dan keterangan. Untuk catatan yang sudah tercakup dalam lembar pembayaran atau pembelian, isi `sumber` dengan nama lembar dan `kunci_sumber` dengan kunci dokumen. Sistem memeriksa kesamaan arah, kategori, tanggal dan nominal sebelum menautkan jurnal. |
+| `kas` | Isi transaksi kas yang dicatat langsung, misalnya saldo awal atau beban operasional. Jurnal pembelian dan pembayaran dibuat otomatis dari lembar sumber. Jika baris yang sama perlu dipertahankan dari arsip kas lama, isi `sumber` dan `kunci_sumber`. Sistem akan menautkan baris itu ke jurnal yang sudah dibuat setelah mencocokkan arah, kategori, tanggal, dan nominal. |
 
 Contoh satu baris manual pada lembar `kas` dengan header bawaan.
 
@@ -27,13 +31,23 @@ Contoh satu baris manual pada lembar `kas` dengan header bawaan.
 | --- | --- | --- | --- | ---: | --- | --- | --- | --- |
 | kas-uji-01 | OPERASIONAL | 2026-11-23 | keluar | 40000 | Pengeluaran uji | 0 | | |
 
-Perbaiki pengecualian yang disebutkan pada dry-run. Mode ini menguji transaksi dan membatalkan perubahan. Setelah hasil sesuai, jalankan backup dan ganti `--dry-run` dengan `--apply`. Penerapan menyimpan batch secara utuh. Impor ulang dengan dataset dan isi yang sama melewati baris yang sudah tercatat. Untuk penambahan, gunakan kunci baru. Koreksi transaksi yang telah diposting melalui dokumen sumber, supaya jejak koreksi dapat ditelusuri.
+Perbaiki pengecualian yang disebutkan pada pratinjau. Mode ini menguji transaksi tanpa menyimpannya. Sebelum mengimpor histori usaha, jalankan backup. Untuk jalur terminal, ganti `--dry-run` dengan `--apply` setelah hasilnya sesuai. Penerapan menyimpan batch secara utuh. Impor ulang dengan kelompok dan isi yang sama melewati baris yang sudah tercatat. Untuk penambahan, gunakan kunci baru. Koreksi transaksi yang telah diposting melalui dokumen sumber, supaya jejak koreksi dapat ditelusuri.
 
 Rekonsiliasi jumlah baris per lembar, jumlah jurnal yang hanya ditautkan, saldo awal, saldo akhir, penerimaan per pesanan, pembelian dan nilai lot. Tahan transaksi historis yang memerlukan pembalik, pengiriman historis, atau data yang belum diketahui sampai pemilik mengesahkan pemetaannya.
 
 ## Backup dan restore MySQL
 
-Jalankan dari PowerShell di folder proyek. Pilih nama file baru per backup dan simpan salinan di media privat terpisah. Simpan cadangan konfigurasi aplikasi, termasuk kunci aplikasi, pada penyimpanan akses terbatas. Penggunaan `--result-file` mempertahankan format dump pada Windows. Sesuaikan nama database dengan lingkungan yang diperiksa. [Dokumentasi mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html)
+Backup MySQL menyimpan isi aplikasi pada waktu backup, termasuk akun, pesanan, stok, dan jurnal kas. Pemulihan (*restore*) memuat salinan itu kembali. Untuk latihan T08, muat backup ke skema kosong yang terpisah dan cocokkan angkanya. Pada insiden nyata, data yang masuk setelah backup perlu direkonsiliasi sebelum skema hasil pemulihan dipakai.
+
+### Lewat web
+
+Masuk sebagai Admin dan buka **Cadangan Database**. **Buat backup** mencadangkan database MySQL aktif proyek. **Unduh SQL** menyimpan salinan ke komputer. **Pulihkan** menampilkan nama skema baru, lalu **Pulihkan ke database baru** menjalankan pemulihan. Aplikasi tetap terhubung ke database aktif. Setiap backup memiliki satu nama skema tujuan. Skema yang sudah ada dilindungi dari penimpaan.
+
+File yang dibuat web disimpan di folder privat `storage/app/private/cadangan-mysql`. Web memeriksa integritas salinan memakai kunci aplikasi sebelum pemulihan. Simpan file unduhan dan cadangan konfigurasi aplikasi di penyimpanan privat terpisah. Jika PHP tidak menemukan alat MySQL, isi `NADEEN_MYSQL_BIN` di `.env` dengan direktori yang berisi `mysql.exe` dan `mysqldump.exe`, misalnya `"C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin"`. Muat ulang konfigurasi bila memakai cache konfigurasi.
+
+### Lewat PowerShell
+
+Gunakan cara ini untuk file SQL dari luar daftar web atau ketika database aktif tidak bisa dipakai untuk masuk. Pilih nama file baru per backup. Jalankan dari folder proyek. Penggunaan `--result-file` mempertahankan format dump pada Windows. Sesuaikan nama database sumber dengan data yang diperiksa. [Dokumentasi mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html)
 
 ```powershell
 mysqldump.exe --host=127.0.0.1 --user=root --single-transaction --no-tablespaces --set-gtid-purged=OFF --result-file=storage/app/private/backup-nadeen.sql sim_nadeen

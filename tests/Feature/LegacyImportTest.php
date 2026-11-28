@@ -9,8 +9,10 @@ use App\Services\LegacyImport;
 use App\Support\BusinessDate;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -88,11 +90,98 @@ class LegacyImportTest extends TestCase
         }
     }
 
-    private function actor(): User
+    public function test_admin_downloads_previews_and_saves_the_same_workbook_from_the_web(): void
+    {
+        Storage::fake('local');
+        $actor = $this->actor();
+        $this->actingAs($actor)->withSession(['account_version' => $actor->versi_sesi]);
+
+        $template = $this->get('/impor-excel/template')->assertOk()->assertDownload('template-impor-nadeen.xlsx');
+        $this->assertStringStartsWith('PK', $template->streamedContent());
+        $path = $this->workbook(['pelanggan' => [['c1', '', 'Pelanggan Web Impor', '', '', '']]]);
+
+        try {
+            $source = fn () => [
+                'dataset' => 'web-impor',
+                'workbook' => UploadedFile::fake()->createWithContent('pelanggan.xlsx', file_get_contents($path)),
+            ];
+            $this->post('/impor-excel/pratinjau', $source())->assertRedirect('/impor-excel')->assertSessionHas('import_preview');
+            $preview = session('import_preview');
+            Storage::disk('local')->assertExists($preview['file']);
+            $this->get('/impor-excel')->assertOk()->assertSee('Data belum disimpan.')->assertSee('Simpan 1 baris');
+            $this->assertDatabaseMissing('pelanggan', ['nama' => 'Pelanggan Web Impor']);
+
+            $this->post('/impor-excel/simpan', ['token' => (string) Str::uuid()])
+                ->assertRedirect('/impor-excel')->assertSessionHasErrors('preview');
+            $this->assertDatabaseMissing('pelanggan', ['nama' => 'Pelanggan Web Impor']);
+
+            $this->post('/impor-excel/simpan', ['token' => $preview['token'], 'dataset' => 'web-lain'])
+                ->assertRedirect('/impor-excel')->assertSessionMissing('import_preview');
+            $this->get('/impor-excel')->assertOk()->assertSee('Impor tersimpan');
+            $this->assertDatabaseHas('pelanggan', ['nama' => 'Pelanggan Web Impor']);
+            $this->assertDatabaseHas('baris_impor', ['dataset' => 'web-impor', 'kunci_sumber' => 'c1']);
+            Storage::disk('local')->assertMissing($preview['file']);
+
+            $this->post('/impor-excel/pratinjau', $source())->assertRedirect('/impor-excel')->assertSessionMissing('import_preview');
+            $this->get('/impor-excel')->assertOk()->assertSee('Semua baris sudah dipetakan');
+            $this->assertSame(1, DB::table('pelanggan')->where('nama', 'Pelanggan Web Impor')->count());
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public function test_web_import_rejects_staff_invalid_workbooks_and_expired_previews(): void
+    {
+        Storage::fake('local');
+        $staff = $this->actor(UserRole::Production);
+        $this->actingAs($staff)->withSession(['account_version' => $staff->versi_sesi]);
+        $this->get('/impor-excel')->assertForbidden();
+        $this->get('/impor-excel/template')->assertForbidden();
+        $this->post('/impor-excel/pratinjau')->assertForbidden();
+        $this->post('/impor-excel/simpan')->assertForbidden();
+
+        $actor = $this->actor();
+        $this->actingAs($actor)->withSession(['account_version' => $actor->versi_sesi]);
+        $this->from('/impor-excel')->post('/impor-excel/pratinjau', [
+            'dataset' => 'web-impor',
+            'workbook' => UploadedFile::fake()->createWithContent('rusak.xlsx', 'Bukan Excel'),
+        ])->assertRedirect('/impor-excel')->assertSessionHasErrors('workbook');
+        $this->assertSame([], Storage::disk('local')->files('impor-pratinjau'));
+
+        $invalid = $this->workbook([
+            'pelanggan' => [['c1', '', 'Pelanggan Ditahan', '', '', '']],
+            'kas' => [['k1', 'OPERASIONAL', '', 'keluar', 15000, 'Tanggal kosong']],
+        ]);
+        $valid = $this->workbook(['pelanggan' => [['c1', '', 'Pelanggan Kedaluwarsa', '', '', '']]]);
+        try {
+            $this->post('/impor-excel/pratinjau', [
+                'dataset' => 'web-tahan',
+                'workbook' => UploadedFile::fake()->createWithContent('tahan.xlsx', file_get_contents($invalid)),
+            ])->assertUnprocessable()->assertSee('kas baris 2')->assertDontSee('Simpan 1 baris')->assertSessionMissing('import_preview');
+            $this->assertDatabaseMissing('pelanggan', ['nama' => 'Pelanggan Ditahan']);
+
+            $this->post('/impor-excel/pratinjau', [
+                'dataset' => 'web-lama',
+                'workbook' => UploadedFile::fake()->createWithContent('lama.xlsx', file_get_contents($valid)),
+            ])->assertRedirect('/impor-excel');
+            $preview = session('import_preview');
+            $this->travel(31)->minutes();
+            $this->post('/impor-excel/simpan', ['token' => $preview['token']])
+                ->assertRedirect('/impor-excel')->assertSessionHasErrors('preview')->assertSessionMissing('import_preview');
+            $this->assertDatabaseMissing('pelanggan', ['nama' => 'Pelanggan Kedaluwarsa']);
+            Storage::disk('local')->assertMissing($preview['file']);
+        } finally {
+            $this->travelBack();
+            unlink($invalid);
+            unlink($valid);
+        }
+    }
+
+    private function actor(UserRole $role = UserRole::Admin): User
     {
         return User::create([
             'nama' => 'Admin impor uji', 'username' => 'impor-'.Str::lower(Str::random(8)),
-            'password_hash' => Str::random(30), 'peran' => UserRole::Admin,
+            'password_hash' => Str::random(30), 'peran' => $role,
         ]);
     }
 

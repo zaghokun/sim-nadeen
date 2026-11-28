@@ -8,6 +8,7 @@ use PhpOffice\PhpSpreadsheet\Reader\Xlsx as ExcelReader;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as ExcelWriter;
+use ZipArchive;
 
 class ImportWorkbook
 {
@@ -30,6 +31,11 @@ class ImportWorkbook
         if (file_exists($path) || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'xlsx') {
             throw new InvalidArgumentException('Gunakan nama file baru dengan ekstensi .xlsx.');
         }
+        $this->writeTemplate($path);
+    }
+
+    public function writeTemplate(string $target): void
+    {
         $book = new Spreadsheet;
         foreach (self::COLUMNS as $sheet => $columns) {
             $page = $sheet === 'pelanggan' ? $book->getActiveSheet() : $book->createSheet();
@@ -37,8 +43,11 @@ class ImportWorkbook
             $page->freezePane('B2');
         }
         $book->setActiveSheetIndex(0);
-        (new ExcelWriter($book))->save($path);
-        $book->disconnectWorksheets();
+        try {
+            (new ExcelWriter($book))->save($target);
+        } finally {
+            $book->disconnectWorksheets();
+        }
     }
 
     public function read(string $path): array
@@ -46,6 +55,7 @@ class ImportWorkbook
         if (! is_file($path) || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'xlsx' || filesize($path) > 10_000_000) {
             throw new InvalidArgumentException('Gunakan berkas .xlsx lokal berukuran maksimal 10 MB.');
         }
+        $this->checkArchive($path);
         $reader = (new ExcelReader)->setReadDataOnly(true)->setReadEmptyCells(false);
         $rowCount = 0;
         foreach ($reader->listWorksheetInfo($path) as $info) {
@@ -96,5 +106,25 @@ class ImportWorkbook
         }
 
         return $output;
+    }
+
+    private function checkArchive(string $path): void
+    {
+        $archive = new ZipArchive;
+        if ($archive->open($path, ZipArchive::RDONLY) !== true) {
+            throw new InvalidArgumentException('Berkas Excel tidak dapat dibaca. Simpan ulang sebagai .xlsx.');
+        }
+
+        try {
+            $size = 0;
+            for ($index = 0; $index < $archive->numFiles; $index++) {
+                $size += $archive->statIndex($index)['size'] ?? 0;
+                if ($size > 32_000_000) {
+                    throw new InvalidArgumentException('Isi workbook terlalu besar. Bagi data menjadi beberapa berkas .xlsx.');
+                }
+            }
+        } finally {
+            $archive->close();
+        }
     }
 }

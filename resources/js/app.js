@@ -128,3 +128,14 @@ document.querySelectorAll('[data-print]').forEach((button) => {
     button.hidden = false;
     button.addEventListener('click', () => window.print());
 });
+document.querySelectorAll('[data-pending-label]').forEach((button) => {
+    const label = button.textContent;
+    button.form.addEventListener('submit', () => {
+        button.disabled = true;
+        button.textContent = button.dataset.pendingLabel;
+    });
+    window.addEventListener('pageshow', () => {
+        button.disabled = false;
+        button.textContent = label;
+    });
+});
